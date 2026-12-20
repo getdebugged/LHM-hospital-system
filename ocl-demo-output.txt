@@ -1,0 +1,483 @@
+================================================================================
+  LH Medical (LHM) Practice Management System
+  UC-01 Process Appointment and Review Medical Record - console demo
+================================================================================
+
+  OCL constraints for UC-01 (43 statements)
+  ============================================================================
+
+  INV-01  [BR-01] Every person has a name and a date of birth that is not in the future.
+    context Person
+      inv ValidPerson:
+        self.name.size() > 0 and self.dateOfBirth <= Date::today()
+
+  INV-02  [BR-02] Every patient has a unique patient number.
+    context Patient
+      inv UniquePatientNo:
+        Patient.allInstances()->isUnique(p | p.patientNo)
+
+  INV-03  [BR-03] A patient owns exactly one medical history (multiplicity 1).
+    context Patient
+      inv OneMedicalHistory:
+        self.medicalHistory->size() = 1
+
+  INV-04  [BR-05] Every treatment course of a patient refers back to that patient (patient 1 -- 0..* course).
+    context Patient
+      inv OwnsItsCourses:
+        self.courses->forAll(c | c.patient = self)
+
+  INV-05  [BR-05] A treatment course belongs to one patient and includes at least one appointment (multiplicity 1..*).
+    context TreatmentCourse
+      inv AtLeastOneAppointment:
+        self.patient->size() = 1 and self.appointments->size() >= 1
+
+  INV-06  [BR-07] A course has at most one primary practitioner (0..1), and exactly one once it is active.
+    context TreatmentCourse
+      inv ActiveHasOnePrimary:
+        self.primaryPractitioner->size() <= 1 and
+        (self.status = CourseStatus::ACTIVE implies self.primaryPractitioner->size() = 1)
+
+  INV-07  [BR-09] Additional surgeons or consultants are only assigned to complex treatment courses.
+    context TreatmentCourse
+      inv ExtraOnlyIfComplex:
+        not self.isComplex implies self.additionalPractitioners->isEmpty()
+
+  INV-08  [BR-09] The primary practitioner is not also an additional one, and nobody is added twice.
+    context TreatmentCourse
+      inv DistinctPractitioners:
+        self.additionalPractitioners->excludes(self.primaryPractitioner) and
+        self.additionalPractitioners->isUnique(p | p.staffId)
+
+  INV-09  [BR-11] When a course is cancelled, every appointment in it is cancelled.
+    context TreatmentCourse
+      inv CancelledCourseHasCancelledAppointments:
+        self.status = CourseStatus::CANCELLED implies
+        self.appointments->forAll(a | a.status = AppointmentStatus::CANCELLED)
+
+  INV-10  [BR-06] An appointment belongs to at most one treatment course.
+    context Appointment
+      inv InOneCourseOnly:
+        TreatmentCourse.allInstances()->select(c | c.appointments->includes(self))->size() <= 1
+
+  INV-11  [BR-12] A confirmed online appointment always has a booking reference.
+    context OnlineAppointment
+      inv ConfirmedHasReference:
+        self.status = AppointmentStatus::CONFIRMED implies
+        (not self.bookingRef.oclIsUndefined() and self.bookingRef.size() > 0)
+
+  INV-12  [BR-10] A practitioner is never on two active courses at the same date and time.
+    context Practitioner
+      inv NoDoubleBooking:
+        TreatmentCourse.allInstances()
+        ->select(c | c.status = CourseStatus::ACTIVE and
+                 (c.primaryPractitioner = self or c.additionalPractitioners->includes(self)))
+        ->isUnique(c | c.appointments->first().dateTime)
+
+  INV-13  [BR-13] Records in a medical history have unique ids (no duplicates after an import).
+    context MedicalHistory
+      inv UniqueRecordIds:
+        self.records->isUnique(r | r.recordId)
+
+  INV-14  [BR-14] A history that holds records can never have the status EMPTY.
+    context MedicalHistory
+      inv NotEmptyWhenRecordsHeld:
+        self.records->notEmpty() implies self.status <> HistoryStatus::EMPTY
+
+  INV-15  [BR-16] Every allergy or condition flag refers to a record in the same history.
+    context MedicalHistory
+      inv FlagsTraceable:
+        self.flags->forAll(f | self.records->exists(r | r.recordId = f.sourceRecordId))
+
+  PRE-01  [BR-04] A patient cannot be registered twice (same name and date of birth).
+    context PatientRegistry::register(name : String, dob : Date, contact : String,
+                             nhsNumber : String, consent : Boolean) : Patient
+      pre NotAlreadyRegistered:
+        not self.patients->exists(p | p.name = name and p.dateOfBirth = dob)
+
+  POST-01  [BR-03] A new patient is added once and starts with one empty medical history.
+    context PatientRegistry::register(name : String, dob : Date, contact : String,
+                             nhsNumber : String, consent : Boolean) : Patient
+      post Registered:
+        self.patients->size() = self.patients@pre->size() + 1 and
+        self.patients->includes(result) and result.oclIsNew() and
+        result.medicalHistory.records->isEmpty() and
+        result.medicalHistory.status = HistoryStatus::EMPTY
+
+  PRE-02  [BR-06] An appointment can start only one treatment course.
+    context AppointmentManager::createCourse(patient : Patient, first : Appointment,
+                                    complex : Boolean) : TreatmentCourse
+      pre AppointmentUnused:
+        self.courses->forAll(c | c.appointments->excludes(first))
+
+  POST-02  [BR-05] A new course belongs to the patient, holds the first appointment and is PENDING.
+    context AppointmentManager::createCourse(patient : Patient, first : Appointment,
+                                    complex : Boolean) : TreatmentCourse
+      post CourseCreated:
+        result.oclIsNew() and result.patient = patient and
+        result.appointments = Sequence{first} and
+        result.status = CourseStatus::PENDING and
+        patient.courses = patient.courses@pre->append(result)
+
+  PRE-03  [BR-05] Only the patient's own course can be linked to them, and only once.
+    context Patient::addTreatmentCourse(c : TreatmentCourse)
+      pre OwnCourseOnce:
+        c.patient = self and self.courses->excludes(c)
+
+  POST-03  [BR-05] The course is added to the end of the patient's courses.
+    context Patient::addTreatmentCourse(c : TreatmentCourse)
+      post CourseLinked:
+        self.courses = self.courses@pre->append(c)
+
+  PRE-04  [BR-08] A primary practitioner is only allocated to a course that has none and is not cancelled.
+    context PractitionerAllocator::allocate(course : TreatmentCourse) : Practitioner
+      pre NeedsPrimary:
+        course.primaryPractitioner->isEmpty() and course.status <> CourseStatus::CANCELLED
+
+  POST-04  [BR-10] The returned practitioner becomes the primary one and the slot is booked for them.
+    context PractitionerAllocator::allocate(course : TreatmentCourse) : Practitioner
+      post PrimaryAllocatedAndBooked:
+        course.primaryPractitioner = result and
+        result.bookedSlots =
+            result.bookedSlots@pre->including(course.appointments->first().dateTime)
+
+  PRE-05  [BR-08] Once a primary practitioner is set it cannot be replaced by someone else.
+    context TreatmentCourse::setPrimaryPractitioner(p : Practitioner)
+      pre PrimaryNotReplaced:
+        self.primaryPractitioner->isEmpty() or self.primaryPractitioner = p
+
+  POST-05  [BR-07] The course's primary practitioner is p.
+    context TreatmentCourse::setPrimaryPractitioner(p : Practitioner)
+      post PrimarySet:
+        self.primaryPractitioner = p
+
+  PRE-06  [BR-07] A course can only start once, from PENDING, and only with a primary practitioner.
+    context TreatmentCourse::start()
+      pre ReadyToStart:
+        self.primaryPractitioner->notEmpty() and self.status = CourseStatus::PENDING
+
+  POST-06  [BR-07] After start the course is ACTIVE.
+    context TreatmentCourse::start()
+      post Started:
+        self.status = CourseStatus::ACTIVE
+
+  PRE-07  [BR-09] Extra practitioners are only for complex courses, after the primary one, and only once each.
+    context TreatmentCourse::addAdditionalPractitioner(p : Practitioner)
+      pre ComplexAndNew:
+        self.isComplex and self.primaryPractitioner->notEmpty() and
+        p <> self.primaryPractitioner and self.additionalPractitioners->excludes(p)
+
+  POST-07  [BR-09] The practitioner is appended to the additional practitioners.
+    context TreatmentCourse::addAdditionalPractitioner(p : Practitioner)
+      post ExtraAdded:
+        self.additionalPractitioners = self.additionalPractitioners@pre->append(p)
+
+  POST-08  [BR-11] Cancelling a course cancels the course and all its appointments.
+    context TreatmentCourse::cancel()
+      post AllCancelled:
+        self.status = CourseStatus::CANCELLED and
+        self.appointments->forAll(a | a.status = AppointmentStatus::CANCELLED)
+
+  PRE-09  [BR-11] A cancelled appointment cannot be moved to a new slot.
+    context Appointment::reschedule(newDateTime : DateTime)
+      pre NotCancelled:
+        self.status <> AppointmentStatus::CANCELLED
+
+  POST-09  [BR-11] The appointment has the new time and keeps its status.
+    context Appointment::reschedule(newDateTime : DateTime)
+      post Moved:
+        self.dateTime = newDateTime and self.status = self.status@pre
+
+  PRE-10  [BR-11] A cancelled appointment cannot be confirmed.
+    context Appointment::confirm() : String
+      pre NotCancelled:
+        self.status <> AppointmentStatus::CANCELLED
+
+  POST-10  [BR-12] After confirmation the status is CONFIRMED and a confirmation text is returned.
+    context Appointment::confirm() : String
+      post Confirmed:
+        self.status = AppointmentStatus::CONFIRMED and result.size() > 0
+
+  PRE-11  [BR-10] A practitioner can only be booked when on duty and the slot is still free.
+    context Practitioner::bookSlot(slot : DateTime)
+      pre FreeAndOnDuty:
+        self.available and self.bookedSlots->excludes(slot)
+
+  POST-11  [BR-10] Exactly the new slot is added to the practitioner's booked slots.
+    context Practitioner::bookSlot(slot : DateTime)
+      post SlotBooked:
+        self.bookedSlots = self.bookedSlots@pre->including(slot)
+
+  POST-12  [BR-13] A record is added only if its id is new; a duplicate leaves the history unchanged.
+    context MedicalHistory::addRecord(r : MedicalRecord) : Boolean
+      post RecordAddedOnce:
+        result = self.records@pre->forAll(x | x.recordId <> r.recordId) and
+        (if result
+         then self.records->size() = self.records@pre->size() + 1 and
+              self.records->includes(r) and self.status <> HistoryStatus::EMPTY
+         else self.records = self.records@pre
+         endif)
+
+  PRE-13  [BR-16] A flag can only be raised from a record that is in this history.
+    context MedicalHistory::addFlag(f : ClinicalFlag)
+      pre FlagHasSource:
+        self.records->exists(r | r.recordId = f.sourceRecordId)
+
+  POST-13  [BR-16] After the call the history holds a flag of that type for that record (never twice).
+    context MedicalHistory::addFlag(f : ClinicalFlag)
+      post FlagRecorded:
+        self.flags->select(x | x.type = f.type and
+                           x.sourceRecordId = f.sourceRecordId)->size() = 1
+
+  PRE-14  [BR-14] A history can only be marked EMPTY when it holds no records.
+    context MedicalHistory::setStatus(s : HistoryStatus)
+      pre EmptyOnlyIfNoRecords:
+        s = HistoryStatus::EMPTY implies self.records->isEmpty()
+
+  POST-14  [BR-14] The history has the new status.
+    context MedicalHistory::setStatus(s : HistoryStatus)
+      post StatusSet:
+        self.status = s
+
+  PRE-15  [BR-15] Records from other hospitals are only imported when the client has consented.
+    context MedicalHistoryManager::importExternalRecords(patient : Patient) : Boolean
+      pre ConsentGiven:
+        patient.importConsent = true
+
+  POST-15  [BR-15] An import never removes records, and a failed source leaves the history INCOMPLETE_PENDING.
+    context MedicalHistoryManager::importExternalRecords(patient : Patient) : Boolean
+      post NothingLost:
+        patient.medicalHistory.records->includesAll(patient.medicalHistory.records@pre) and
+        (not result implies
+            patient.medicalHistory.status = HistoryStatus::INCOMPLETE_PENDING)
+
+  ----------------------------------------------------------------------------
+  Part 1 - invariants after running UC-01 (INV-01 to INV-15)
+  ----------------------------------------------------------------------------
+  (setup: UC-01 run for Sarah Ahmed, simple course, and James Wilson, complex course)
+  Evaluated on 2 patients, 4 practitioners and 2 treatment courses:
+     INV-01  ValidPerson                              context Person              6 object(s)  holds
+     INV-02  UniquePatientNo                          context Patient             2 object(s)  holds
+     INV-03  OneMedicalHistory                        context Patient             2 object(s)  holds
+     INV-04  OwnsItsCourses                           context Patient             2 object(s)  holds
+     INV-05  AtLeastOneAppointment                    context TreatmentCourse     2 object(s)  holds
+     INV-06  ActiveHasOnePrimary                      context TreatmentCourse     2 object(s)  holds
+     INV-07  ExtraOnlyIfComplex                       context TreatmentCourse     2 object(s)  holds
+     INV-08  DistinctPractitioners                    context TreatmentCourse     2 object(s)  holds
+     INV-09  CancelledCourseHasCancelledAppointments  context TreatmentCourse     2 object(s)  holds
+     INV-10  InOneCourseOnly                          context Appointment         2 object(s)  holds
+     INV-11  ConfirmedHasReference                    context OnlineAppointment   1 object(s)  holds
+     INV-12  NoDoubleBooking                          context Practitioner        4 object(s)  holds
+     INV-13  UniqueRecordIds                          context MedicalHistory      2 object(s)  holds
+     INV-14  NotEmptyWhenRecordsHeld                  context MedicalHistory      2 object(s)  holds
+     INV-15  FlagsTraceable                           context MedicalHistory      2 object(s)  holds
+
+  ----------------------------------------------------------------------------
+  Part 2 - pre- and postconditions: one valid call and one invalid call each
+  ----------------------------------------------------------------------------
+  (setup: UC-01 run for Sarah Ahmed, simple course, and James Wilson, complex course)
+
+  context PatientRegistry::register(name : String, dob : Date, contact : String,
+                                   nhsNumber : String, consent : Boolean) : Patient
+    pre NotAlreadyRegistered (PRE-01): not self.patients->exists(p | p.name = name and p.dateOfBirth = dob)
+    post Registered (POST-01): self.patients->size() = self.patients@pre->size() + 1 and
+          self.patients->includes(result) and result.oclIsNew() and
+          result.medicalHistory.records->isEmpty() and
+          result.medicalHistory.status = HistoryStatus::EMPTY
+   > valid:   register new client Leo Grant
+        [OCL] PRE-01 NotAlreadyRegistered ... holds
+        [OCL] INV-01 ValidPerson ... holds
+        [OCL] POST-01 Registered ... holds
+   > invalid: register Sarah Ahmed (1988-03-14) a second time
+     rejected: OCL pre PRE-01 NotAlreadyRegistered violated: Sarah Ahmed (1988-03-14) is already registered
+
+  context AppointmentManager::createCourse(patient : Patient, first : Appointment,
+                                          complex : Boolean) : TreatmentCourse
+    pre AppointmentUnused (PRE-02): self.courses->forAll(c | c.appointments->excludes(first))
+    post CourseCreated (POST-02): result.oclIsNew() and result.patient = patient and
+          result.appointments = Sequence{first} and
+          result.status = CourseStatus::PENDING and
+          patient.courses = patient.courses@pre->append(result)
+   > valid:   start a course for Sarah with new appointment A003
+        [OCL] PRE-02 AppointmentUnused ... holds
+        [OCL] PRE-03 OwnCourseOnce ... holds
+        [OCL] POST-03 CourseLinked ... holds
+        [OCL] POST-02 CourseCreated ... holds
+   > invalid: start a second course with the same appointment A003
+     rejected: OCL pre PRE-02 AppointmentUnused violated: appointment A003 already belongs to a course
+
+  context Patient::addTreatmentCourse(c : TreatmentCourse)
+    pre OwnCourseOnce (PRE-03): c.patient = self and self.courses->excludes(c)
+    post CourseLinked (POST-03): self.courses = self.courses@pre->append(c)
+   > invalid: link James's course TC002 to Sarah
+     rejected: OCL pre PRE-03 OwnCourseOnce violated: course TC002 belongs to James Wilson (P002), not Sarah Ahmed (P001)
+   > invalid: link Sarah's course TC001 to Sarah again
+     rejected: OCL pre PRE-03 OwnCourseOnce violated: course TC001 is already linked to Sarah Ahmed (P001)
+
+  context TreatmentCourse::start()
+    pre ReadyToStart (PRE-06): self.primaryPractitioner->notEmpty() and self.status = CourseStatus::PENDING
+    post Started (POST-06): self.status = CourseStatus::ACTIVE
+   > invalid: start TC003 before a practitioner is allocated
+     rejected: OCL pre PRE-06 ReadyToStart violated: course TC003 has status PENDING and primary practitioner none
+
+  context PractitionerAllocator::allocate(course : TreatmentCourse) : Practitioner
+    pre NeedsPrimary (PRE-04): course.primaryPractitioner->isEmpty() and course.status <> CourseStatus::CANCELLED
+    post PrimaryAllocatedAndBooked (POST-04): course.primaryPractitioner = result and
+          result.bookedSlots =
+              result.bookedSlots@pre->including(course.appointments->first().dateTime)
+   > valid:   allocate a primary practitioner to TC003
+        [OCL] PRE-04 NeedsPrimary ... holds
+        [OCL] PRE-11 FreeAndOnDuty ... holds
+        [OCL] POST-11 SlotBooked ... holds
+        [OCL] PRE-05 PrimaryNotReplaced ... holds
+        [OCL] POST-05 PrimarySet ... holds
+        [OCL] POST-04 PrimaryAllocatedAndBooked ... holds
+   > invalid: allocate a second primary practitioner to TC003
+     rejected: OCL pre PRE-04 NeedsPrimary violated: course TC003 is PENDING with primary Dr Imran Khan
+
+  context TreatmentCourse::setPrimaryPractitioner(p : Practitioner)
+    pre PrimaryNotReplaced (PRE-05): self.primaryPractitioner->isEmpty() or self.primaryPractitioner = p
+    post PrimarySet (POST-05): self.primaryPractitioner = p
+   > valid:   set the same primary practitioner again (no change)
+        [OCL] PRE-05 PrimaryNotReplaced ... holds
+        [OCL] POST-05 PrimarySet ... holds
+   > invalid: replace the primary practitioner of TC001 with Mr Daniel Okafor
+     rejected: OCL pre PRE-05 PrimaryNotReplaced violated: course TC001 already has Dr Imran Khan as primary practitioner
+
+  context TreatmentCourse::start()
+    pre ReadyToStart (PRE-06): self.primaryPractitioner->notEmpty() and self.status = CourseStatus::PENDING
+    post Started (POST-06): self.status = CourseStatus::ACTIVE
+   > valid:   start TC003 now that it has a primary practitioner
+        [OCL] PRE-06 ReadyToStart ... holds
+        [OCL] POST-06 Started ... holds
+   > invalid: start TC003 a second time
+     rejected: OCL pre PRE-06 ReadyToStart violated: course TC003 has status ACTIVE and primary practitioner Dr Imran Khan
+
+  context TreatmentCourse::addAdditionalPractitioner(p : Practitioner)
+    pre ComplexAndNew (PRE-07): self.isComplex and self.primaryPractitioner->notEmpty() and
+          p <> self.primaryPractitioner and self.additionalPractitioners->excludes(p)
+    post ExtraAdded (POST-07): self.additionalPractitioners = self.additionalPractitioners@pre->append(p)
+   > valid:   add Mr Daniel Okafor to complex course TC002
+        [OCL] PRE-07 ComplexAndNew ... holds
+        [OCL] POST-07 ExtraAdded ... holds
+   > invalid: add Mr Daniel Okafor to non-complex course TC001
+     rejected: OCL pre PRE-07 ComplexAndNew violated: course TC001 is not complex
+   > invalid: add Mr Daniel Okafor to TC002 twice
+     rejected: OCL pre PRE-07 ComplexAndNew violated: Mr Daniel Okafor is already on course TC002
+
+  context Appointment::reschedule(newDateTime : DateTime)
+    pre NotCancelled (PRE-09): self.status <> AppointmentStatus::CANCELLED
+    post Moved (POST-09): self.dateTime = newDateTime and self.status = self.status@pre
+   > valid:   move appointment A003 one hour later
+        [OCL] PRE-09 NotCancelled ... holds
+        [OCL] POST-09 Moved ... holds
+
+  context Appointment::confirm() : String
+    pre NotCancelled (PRE-10): self.status <> AppointmentStatus::CANCELLED
+    post Confirmed (POST-10): self.status = AppointmentStatus::CONFIRMED and result.size() > 0
+   > valid:   confirm appointment A003
+        [OCL] PRE-10 NotCancelled ... holds
+        [OCL] POST-10 Confirmed ... holds
+
+  context TreatmentCourse::cancel()
+    post AllCancelled (POST-08): self.status = CourseStatus::CANCELLED and
+          self.appointments->forAll(a | a.status = AppointmentStatus::CANCELLED)
+   > valid:   cancel course TC003 (alternative flow D3)
+        [OCL] POST-08 AllCancelled ... holds
+     ok: INV-09 holds for the cancelled course
+
+  context Appointment::reschedule(newDateTime : DateTime)
+    pre NotCancelled (PRE-09): self.status <> AppointmentStatus::CANCELLED
+   > invalid: move cancelled appointment A003
+     rejected: OCL pre PRE-09 NotCancelled violated: appointment A003 is cancelled
+
+  context Appointment::confirm() : String
+    pre NotCancelled (PRE-10): self.status <> AppointmentStatus::CANCELLED
+   > invalid: confirm cancelled appointment A003
+     rejected: OCL pre PRE-10 NotCancelled violated: appointment A003 has been cancelled
+
+  context Practitioner::bookSlot(slot : DateTime)
+    pre FreeAndOnDuty (PRE-11): self.available and self.bookedSlots->excludes(slot)
+    post SlotBooked (POST-11): self.bookedSlots = self.bookedSlots@pre->including(slot)
+   > valid:   book Dr Imran Khan at 2027-01-13T10:00
+        [OCL] PRE-11 FreeAndOnDuty ... holds
+        [OCL] POST-11 SlotBooked ... holds
+   > invalid: book Dr Imran Khan at the same time again
+     rejected: OCL pre PRE-11 FreeAndOnDuty violated: Dr Imran Khan is already booked at 2027-01-13T10:00
+   > invalid: book Dr Imran Khan while off duty
+     rejected: OCL pre PRE-11 FreeAndOnDuty violated: Dr Imran Khan is off duty
+
+  context MedicalHistory::addRecord(r : MedicalRecord) : Boolean
+    post RecordAddedOnce (POST-12): result = self.records@pre->forAll(x | x.recordId <> r.recordId) and
+          (if result
+           then self.records->size() = self.records@pre->size() + 1 and
+                self.records->includes(r) and self.status <> HistoryStatus::EMPTY
+           else self.records = self.records@pre
+           endif)
+   > valid:   add new record R-105 to Sarah's history (result = true)
+        [OCL] POST-12 RecordAddedOnce ... holds
+     ok: addRecord returned true
+   > valid:   add record R-105 again (result = false, history unchanged)
+        [OCL] POST-12 RecordAddedOnce ... holds
+     ok: addRecord returned false
+
+  context MedicalHistory::addFlag(f : ClinicalFlag)
+    pre FlagHasSource (PRE-13): self.records->exists(r | r.recordId = f.sourceRecordId)
+    post FlagRecorded (POST-13): self.flags->select(x | x.type = f.type and
+                             x.sourceRecordId = f.sourceRecordId)->size() = 1
+   > valid:   flag James's penicillin allergy from record R-202
+        [OCL] PRE-13 FlagHasSource ... holds
+        [OCL] POST-13 FlagRecorded ... holds
+   > invalid: flag an allergy from record R-999, which is not in James's history
+     rejected: OCL pre PRE-13 FlagHasSource violated: no record R-999 in H-P002
+
+  context MedicalHistory::setStatus(s : HistoryStatus)
+    pre EmptyOnlyIfNoRecords (PRE-14): s = HistoryStatus::EMPTY implies self.records->isEmpty()
+    post StatusSet (POST-14): self.status = s
+   > valid:   mark Sarah's history COMPLETE
+        [OCL] PRE-14 EmptyOnlyIfNoRecords ... holds
+        [OCL] POST-14 StatusSet ... holds
+   > invalid: mark Sarah's history EMPTY although it holds records
+     rejected: OCL pre PRE-14 EmptyOnlyIfNoRecords violated: H-P001 holds 5 record(s) and cannot be marked EMPTY
+
+  context MedicalHistoryManager::importExternalRecords(patient : Patient) : Boolean
+    pre ConsentGiven (PRE-15): patient.importConsent = true
+    post NothingLost (POST-15): patient.medicalHistory.records->includesAll(patient.medicalHistory.records@pre) and
+          (not result implies
+              patient.medicalHistory.status = HistoryStatus::INCOMPLETE_PENDING)
+   > valid:   import records for Amira, who consented
+        [OCL] PRE-15 ConsentGiven ... holds
+        [OCL] POST-12 RecordAddedOnce ... holds
+        [OCL] POST-12 RecordAddedOnce ... holds
+        [OCL] POST-12 RecordAddedOnce ... holds
+        [OCL] POST-12 RecordAddedOnce ... holds
+    [Flow A4] 4 record(s) returned by St Mary's Partner Hospital
+        [OCL] PRE-14 EmptyOnlyIfNoRecords ... holds
+        [OCL] POST-14 StatusSet ... holds
+    [Flow A5] 4 record(s) validated and stored
+        [OCL] POST-15 NothingLost ... holds
+   > invalid: import records for Grace, who did not consent
+     rejected: OCL pre PRE-15 ConsentGiven violated: Grace Owusu (P005) has not consented to importing external records
+
+  context Person
+    inv ValidPerson (INV-01): self.name.size() > 0 and self.dateOfBirth <= Date::today()
+   > invalid: create a patient born in the future
+     rejected: OCL inv INV-01 ValidPerson violated: name='Future Baby', dateOfBirth=2027-12-20
+   > invalid: create a patient with a blank name
+     rejected: OCL inv INV-01 ValidPerson violated: name='  ', dateOfBirth=2000-01-01
+
+     ok: after all the calls above, every invariant still holds on every object
+
+  ----------------------------------------------------------------------------
+  Part 3 - the checks also catch programming errors
+  ----------------------------------------------------------------------------
+
+  context Appointment::confirm() : String
+    post Confirmed (POST-10): self.status = AppointmentStatus::CONFIRMED and result.size() > 0
+   > invalid: faulty confirm() that does not set the status to CONFIRMED
+     rejected: OCL post POST-10 Confirmed violated: appointment A-BUG1 not confirmed
+
+  INV-11 ConfirmedHasReference evaluated by InvariantChecker:
+     faulty online confirm() without a booking reference -> VIOLATED, as expected
+
+  ============================================================================
+  OCL demo finished: 55 of 55 checks behaved exactly as the OCL specifies - ALL OK

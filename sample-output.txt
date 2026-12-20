@@ -1,0 +1,398 @@
+================================================================================
+  LH Medical (LHM) Practice Management System
+  UC-01 Process Appointment and Review Medical Record - console demo
+================================================================================
+
+################################################################################
+# Scenario 1: Main success scenario - existing client, online booking
+################################################################################
+  [Step 1] Client requests an appointment (ONLINE) for 2027-01-11T10:00
+  [Step 2] Find patient record: Sarah Ahmed, born 1988-03-14
+  [Step 3] Existing patient found: Sarah Ahmed (P001)
+  [Step 4] Created OnlineAppointment A001 and treatment course TC001
+  [Step 5] Allocated primary practitioner: Consultant Dr Imran Khan [C001, Consultation]
+  [Step 6] Send appointment confirmation to the client
+      >> SMS to Sarah Ahmed (07700 900101): Appointment on 2027-01-11 at 10:00 with Dr Imran Khan. Online appointment confirmed. Booking reference WEB-A001.
+  [Step 7] Retrieve medical history
+      - Local history found: 4 records
+      - History status: COMPLETE
+  [Step 8] Analyse medical history
+      - Categories: [Consultation, Medicine, Vaccination]  Years: [2019, 2021, 2023, 2024]
+      - No allergies or previous conditions found
+  [Step 9] Print medical history for Dr Imran Khan
+      ---------------- printer: Consulting Room Printer ----------------
+      | ==============================================================================
+      |                       LH MEDICAL - FULL MEDICAL HISTORY
+      | ==============================================================================
+      | Report   : R001                 Generated: 2026-12-16
+      | Patient  : Sarah Ahmed          Patient no: P001
+      | Born     : 1988-03-14           History status: COMPLETE
+      | For      : Dr Imran Khan (Consultant)
+      | ------------------------------------------------------------------------------
+      | ALERTS: none recorded
+      | ------------------------------------------------------------------------------
+      | CONSULTATION
+      |   2021
+      |     - 2021-09-02  Annual check-up - normal  [LHM]
+      |   2024
+      |     - 2024-06-11  Follow-up - chest clear  [LHM]
+      | MEDICINE
+      |   2023
+      |     - 2023-01-18  Amoxicillin 500mg for chest infection  [LHM]
+      | VACCINATION
+      |   2019
+      |     - 2019-05-10  Influenza vaccine  [LHM]
+      | ==============================================================================
+      | Records: 4   Sources: {LHM=4}
+      ------------------------------------------------------------
+  [Step 10] Dr Imran Khan reviews the printout. Use case ends (success)
+  ----------------------------------------------------------------------------
+  RESULT     : SUCCESS - Appointment processed and history printed
+  Patient    : Sarah Ahmed (P001)
+  Course     : TC001 for Sarah Ahmed (ACTIVE)
+  Appointment: A001 ONLINE 2027-01-11T10:00 CONFIRMED
+  Primary    : Consultant Dr Imran Khan [C001, Consultation]
+  History    : H-P001 (COMPLETE, 4 records, 0 flags)
+
+################################################################################
+# Scenario 2: Flows A + C - new client, records imported from partner hospital
+################################################################################
+  [Step 1] Client requests an appointment (WALK_IN) for 2027-01-11T10:00
+  [Step 2] Find patient record: Amira Hassan, born 1995-07-21
+    [Flow A1] No patient record found - registering a new patient
+      - Registered Amira Hassan (P003) (import consent: true)
+    [Flow A2] Continue at step 4
+  [Step 4] Created WalkInAppointment A001 and treatment course TC001
+  [Step 5] Allocated primary practitioner: Consultant Dr Imran Khan [C001, Consultation]
+  [Step 6] Send appointment confirmation to the client
+      >> SMS to Amira Hassan (07700 900103): Appointment on 2027-01-11 at 10:00 with Dr Imran Khan. Walk-in appointment A001 confirmed. Arrival recorded at 10:00; please wait to be called.
+  [Step 7] Retrieve medical history
+    [Flow A3] No local history; client consents - importing external records
+    [Flow A4] 4 record(s) returned by St Mary's Partner Hospital
+    [Flow A5] 4 record(s) validated and stored
+      - History status: COMPLETE
+  [Step 8] Analyse medical history
+      - Categories: [Allergy, Condition, Consultation, Vaccination]  Years: [2016, 2017, 2020, 2022]
+    [Flow C1] 2 allergy/condition flag(s) found
+      - !! CONDITION (MODERATE): Mild asthma
+      - !! ALLERGY (HIGH): Peanuts - severe, carries EpiPen
+    [Flow C2] Flags highlighted on the printout
+  [Step 9] Print medical history for Dr Imran Khan
+      ---------------- printer: Consulting Room Printer ----------------
+      | ==============================================================================
+      |                       LH MEDICAL - FULL MEDICAL HISTORY
+      | ==============================================================================
+      | Report   : R001                 Generated: 2026-12-16
+      | Patient  : Amira Hassan         Patient no: P003
+      | Born     : 1995-07-21           History status: COMPLETE
+      | For      : Dr Imran Khan (Consultant)
+      | ------------------------------------------------------------------------------
+      | ALERTS (2):
+      |   !! CONDITION (MODERATE): Mild asthma
+      |   !! ALLERGY (HIGH): Peanuts - severe, carries EpiPen
+      | ------------------------------------------------------------------------------
+      | ALLERGY
+      |   2020
+      |     - 2020-11-03  Peanuts - severe, carries EpiPen  [St Mary's Partner Hospital]
+      | CONDITION
+      |   2016
+      |     - 2016-08-30  Mild asthma  [St Mary's Partner Hospital]
+      | CONSULTATION
+      |   2022
+      |     - 2022-05-17  Asthma review - inhaler updated  [St Mary's Partner Hospital]
+      | VACCINATION
+      |   2017
+      |     - 2017-02-14  Hepatitis B course  [St Mary's Partner Hospital]
+      | ==============================================================================
+      | Records: 4   Sources: {St Mary's Partner Hospital=4}
+      ------------------------------------------------------------
+  [Step 10] Dr Imran Khan reviews the printout. Use case ends (success)
+  ----------------------------------------------------------------------------
+  RESULT     : SUCCESS - Appointment processed and history printed
+  Patient    : Amira Hassan (P003)
+  Course     : TC001 for Amira Hassan (ACTIVE)
+  Appointment: A001 WALK_IN 2027-01-11T10:00 CONFIRMED
+  Primary    : Consultant Dr Imran Khan [C001, Consultation]
+  History    : H-P003 (COMPLETE, 4 records, 2 flags)
+
+################################################################################
+# Scenario 3: Flow B - genuinely first-time client, no history anywhere
+################################################################################
+  [Step 1] Client requests an appointment (ONLINE) for 2027-01-11T10:00
+  [Step 2] Find patient record: Tom Clarke, born 2001-02-09
+    [Flow A1] No patient record found - registering a new patient
+      - Registered Tom Clarke (P003) (import consent: true)
+    [Flow A2] Continue at step 4
+  [Step 4] Created OnlineAppointment A001 and treatment course TC001
+  [Step 5] Allocated primary practitioner: Consultant Dr Imran Khan [C001, Consultation]
+  [Step 6] Send appointment confirmation to the client
+      >> SMS to Tom Clarke (07700 900104): Appointment on 2027-01-11 at 10:00 with Dr Imran Khan. Online appointment confirmed. Booking reference WEB-A001.
+  [Step 7] Retrieve medical history
+    [Flow A3] No local history; client consents - importing external records
+    [Flow B4] No records anywhere - 'no previous history' recorded
+      - History status: EMPTY
+  [Step 8] Analyse medical history
+      - Categories: []  Years: []
+      - No allergies or previous conditions found
+  [Step 9] Print medical history for Dr Imran Khan
+      ---------------- printer: Consulting Room Printer ----------------
+      | ==============================================================================
+      |                       LH MEDICAL - FULL MEDICAL HISTORY
+      | ==============================================================================
+      | Report   : R001                 Generated: 2026-12-16
+      | Patient  : Tom Clarke           Patient no: P003
+      | Born     : 2001-02-09           History status: EMPTY
+      | For      : Dr Imran Khan (Consultant)
+      | ------------------------------------------------------------------------------
+      | ALERTS: none recorded
+      | ------------------------------------------------------------------------------
+      | No previous history.
+      | ==============================================================================
+      | Records: 0   Sources: {}
+      ------------------------------------------------------------
+  [Step 10] Dr Imran Khan reviews the printout. Use case ends (success)
+  ----------------------------------------------------------------------------
+  RESULT     : SUCCESS - Appointment processed and history printed
+  Patient    : Tom Clarke (P003)
+  Course     : TC001 for Tom Clarke (ACTIVE)
+  Appointment: A001 ONLINE 2027-01-11T10:00 CONFIRMED
+  Primary    : Consultant Dr Imran Khan [C001, Consultation]
+  History    : H-P003 (EMPTY, 0 records, 0 flags)
+
+################################################################################
+# Scenario 4: Flows C + E - complex treatment, allergies flagged, Bridge to PDF
+################################################################################
+  [Step 1] Client requests an appointment (WALK_IN) for 2027-01-11T10:00
+  [Step 2] Find patient record: James Wilson, born 1957-11-02
+  [Step 3] Existing patient found: James Wilson (P002)
+  [Step 4] Created WalkInAppointment A001 and treatment course TC001 (complex)
+  [Step 5] Allocated primary practitioner: Consultant Dr Imran Khan [C001, Consultation]
+    [Flow E1] Complex treatment - additional practitioner assigned: Surgeon Ms Laura Bennett [S001, Surgery]
+    [Flow E2] Dr Imran Khan remains the primary practitioner
+  [Step 6] Send appointment confirmation to the client
+      >> SMS to James Wilson (07700 900102): Appointment on 2027-01-11 at 10:00 with Dr Imran Khan. Walk-in appointment A001 confirmed. Arrival recorded at 10:00; please wait to be called.
+  [Step 7] Retrieve medical history
+      - Local history found: 6 records
+      - History status: COMPLETE
+  [Step 8] Analyse medical history
+      - Categories: [Allergy, Condition, Consultation, Operation]  Years: [2015, 2018, 2020, 2022, 2024]
+    [Flow C1] 4 allergy/condition flag(s) found
+      - !! CONDITION (MODERATE): Type 2 diabetes (diet controlled)
+      - !! ALLERGY (HIGH): Penicillin - anaphylaxis
+      - !! CONDITION (MODERATE): Hypertension
+      - !! ALLERGY (MODERATE): Latex - skin rash
+    [Flow C2] Flags highlighted on the printout
+  [Step 9] Print medical history for Dr Imran Khan
+      ---------------- printer: Consulting Room Printer ----------------
+      | ==============================================================================
+      |                       LH MEDICAL - FULL MEDICAL HISTORY
+      | ==============================================================================
+      | Report   : R001                 Generated: 2026-12-16
+      | Patient  : James Wilson         Patient no: P002
+      | Born     : 1957-11-02           History status: COMPLETE
+      | For      : Dr Imran Khan (Consultant)
+      | ------------------------------------------------------------------------------
+      | ALERTS (4):
+      |   !! CONDITION (MODERATE): Type 2 diabetes (diet controlled)
+      |   !! ALLERGY (HIGH): Penicillin - anaphylaxis
+      |   !! CONDITION (MODERATE): Hypertension
+      |   !! ALLERGY (MODERATE): Latex - skin rash
+      | ------------------------------------------------------------------------------
+      | ALLERGY
+      |   2018
+      |     - 2018-07-19  Penicillin - anaphylaxis  [LHM]
+      |   2024
+      |     - 2024-04-22  Latex - skin rash  [LHM]
+      | CONDITION
+      |   2015
+      |     - 2015-03-04  Type 2 diabetes (diet controlled)  [LHM]
+      |   2022
+      |     - 2022-10-05  Hypertension  [LHM]
+      | CONSULTATION
+      |   2022
+      |     - 2022-10-05  Cardiology review - blood pressure monitored  [LHM]
+      | OPERATION
+      |   2020
+      |     - 2020-02-12  Right knee arthroscopy  [LHM]
+      | ==============================================================================
+      | Records: 6   Sources: {LHM=6}
+      ------------------------------------------------------------
+  [Step 10] Dr Imran Khan reviews the printout. Use case ends (success)
+  ----------------------------------------------------------------------------
+  RESULT     : SUCCESS - Appointment processed and history printed
+  Patient    : James Wilson (P002)
+  Course     : TC001 for James Wilson (ACTIVE, complex)
+  Appointment: A001 WALK_IN 2027-01-11T10:00 CONFIRMED
+  Primary    : Consultant Dr Imran Khan [C001, Consultation]
+  Additional : Surgeon Ms Laura Bennett [S001, Surgery]
+  History    : H-P002 (COMPLETE, 6 records, 4 flags)
+
+  Bridge pattern: same history, different report (AllergySummaryReport) and different output (PdfFileOutput)
+      >> PDF saved to output/allergy-summary-P002.pdf
+
+################################################################################
+# Scenario 5: Flow D (D1, D2) - no practitioner free, client accepts another slot
+################################################################################
+  (setup: all 4 practitioners are already booked at 2027-01-11T10:00)
+  [Step 1] Client requests an appointment (ONLINE) for 2027-01-11T10:00
+  [Step 2] Find patient record: Sarah Ahmed, born 1988-03-14
+  [Step 3] Existing patient found: Sarah Ahmed (P001)
+  [Step 4] Created OnlineAppointment A001 and treatment course TC001
+    [Flow D1] No practitioner is free at 2027-01-11T10:00
+      - Next available slot offered: 2027-01-11T11:00
+    [Flow D2] Client accepts 2027-01-11T11:00 - allocating again
+  [Step 5] Allocated primary practitioner: Consultant Dr Imran Khan [C001, Consultation]
+  [Step 6] Send appointment confirmation to the client
+      >> SMS to Sarah Ahmed (07700 900101): Appointment on 2027-01-11 at 11:00 with Dr Imran Khan. Online appointment confirmed. Booking reference WEB-A001.
+  [Step 7] Retrieve medical history
+      - Local history found: 4 records
+      - History status: COMPLETE
+  [Step 8] Analyse medical history
+      - Categories: [Consultation, Medicine, Vaccination]  Years: [2019, 2021, 2023, 2024]
+      - No allergies or previous conditions found
+  [Step 9] Print medical history for Dr Imran Khan
+      ---------------- printer: Consulting Room Printer ----------------
+      | ==============================================================================
+      |                       LH MEDICAL - FULL MEDICAL HISTORY
+      | ==============================================================================
+      | Report   : R001                 Generated: 2026-12-16
+      | Patient  : Sarah Ahmed          Patient no: P001
+      | Born     : 1988-03-14           History status: COMPLETE
+      | For      : Dr Imran Khan (Consultant)
+      | ------------------------------------------------------------------------------
+      | ALERTS: none recorded
+      | ------------------------------------------------------------------------------
+      | CONSULTATION
+      |   2021
+      |     - 2021-09-02  Annual check-up - normal  [LHM]
+      |   2024
+      |     - 2024-06-11  Follow-up - chest clear  [LHM]
+      | MEDICINE
+      |   2023
+      |     - 2023-01-18  Amoxicillin 500mg for chest infection  [LHM]
+      | VACCINATION
+      |   2019
+      |     - 2019-05-10  Influenza vaccine  [LHM]
+      | ==============================================================================
+      | Records: 4   Sources: {LHM=4}
+      ------------------------------------------------------------
+  [Step 10] Dr Imran Khan reviews the printout. Use case ends (success)
+  ----------------------------------------------------------------------------
+  RESULT     : SUCCESS - Appointment processed and history printed
+  Patient    : Sarah Ahmed (P001)
+  Course     : TC001 for Sarah Ahmed (ACTIVE)
+  Appointment: A001 ONLINE 2027-01-11T11:00 CONFIRMED
+  Primary    : Consultant Dr Imran Khan [C001, Consultation]
+  History    : H-P001 (COMPLETE, 4 records, 0 flags)
+
+################################################################################
+# Scenario 6: Flow D (D3) - no practitioner free, client declines (failure)
+################################################################################
+  (setup: all 4 practitioners are already booked at 2027-01-11T10:00)
+  [Step 1] Client requests an appointment (ONLINE) for 2027-01-11T10:00
+  [Step 2] Find patient record: Sarah Ahmed, born 1988-03-14
+  [Step 3] Existing patient found: Sarah Ahmed (P001)
+  [Step 4] Created OnlineAppointment A001 and treatment course TC001
+    [Flow D1] No practitioner is free at 2027-01-11T10:00
+      - Next available slot offered: 2027-01-11T11:00
+    [Flow D3] Client declines - cancelling treatment course TC001
+      >> SMS to Sarah Ahmed (07700 900101): Sorry, your appointment could not be made. Please contact LHM to rebook.
+      ! Use case ends (failure)
+  ----------------------------------------------------------------------------
+  RESULT     : FAILURE - Client declined the alternative slot
+  Patient    : Sarah Ahmed (P001)
+  Course     : TC001 for Sarah Ahmed (CANCELLED)
+  Appointment: A001 ONLINE 2027-01-11T10:00 CANCELLED
+  History    : H-P001 (COMPLETE, 4 records, 0 flags)
+
+################################################################################
+# Scenario 7: Flow A6 - new client does not consent to import
+################################################################################
+  [Step 1] Client requests an appointment (WALK_IN) for 2027-01-11T10:00
+  [Step 2] Find patient record: Grace Owusu, born 1972-12-30
+    [Flow A1] No patient record found - registering a new patient
+      - Registered Grace Owusu (P003) (import consent: false)
+    [Flow A2] Continue at step 4
+  [Step 4] Created WalkInAppointment A001 and treatment course TC001
+  [Step 5] Allocated primary practitioner: Consultant Dr Imran Khan [C001, Consultation]
+  [Step 6] Send appointment confirmation to the client
+      >> SMS to Grace Owusu (07700 900105): Appointment on 2027-01-11 at 10:00 with Dr Imran Khan. Walk-in appointment A001 confirmed. Arrival recorded at 10:00; please wait to be called.
+  [Step 7] Retrieve medical history
+    [Flow A6] No local history and no consent - external records not imported
+      - History status: EXTERNAL_NOT_IMPORTED
+  [Step 8] Analyse medical history
+      - Categories: []  Years: []
+      - No allergies or previous conditions found
+  [Step 9] Print medical history for Dr Imran Khan
+      ---------------- printer: Consulting Room Printer ----------------
+      | ==============================================================================
+      |                       LH MEDICAL - FULL MEDICAL HISTORY
+      | ==============================================================================
+      | Report   : R001                 Generated: 2026-12-16
+      | Patient  : Grace Owusu          Patient no: P003
+      | Born     : 1972-12-30           History status: EXTERNAL_NOT_IMPORTED
+      | For      : Dr Imran Khan (Consultant)
+      | ------------------------------------------------------------------------------
+      | ALERTS: none recorded
+      | ------------------------------------------------------------------------------
+      | No local history. External records NOT imported (no client consent).
+      | ==============================================================================
+      | Records: 0   Sources: {}
+      ------------------------------------------------------------
+  [Step 10] Dr Imran Khan reviews the printout. Use case ends (success)
+  ----------------------------------------------------------------------------
+  RESULT     : SUCCESS - Appointment processed and history printed
+  Patient    : Grace Owusu (P003)
+  Course     : TC001 for Grace Owusu (ACTIVE)
+  Appointment: A001 WALK_IN 2027-01-11T10:00 CONFIRMED
+  Primary    : Consultant Dr Imran Khan [C001, Consultation]
+  History    : H-P003 (EXTERNAL_NOT_IMPORTED, 0 records, 0 flags)
+
+################################################################################
+# Scenario 8: Exception flow F - legacy archive unavailable, retried 3 times
+################################################################################
+  [Step 1] Client requests an appointment (ONLINE) for 2027-01-11T10:00
+  [Step 2] Find patient record: Grace Owusu, born 1972-12-30
+    [Flow A1] No patient record found - registering a new patient
+      - Registered Grace Owusu (P003) (import consent: true)
+    [Flow A2] Continue at step 4
+  [Step 4] Created OnlineAppointment A001 and treatment course TC001
+  [Step 5] Allocated primary practitioner: Consultant Dr Imran Khan [C001, Consultation]
+  [Step 6] Send appointment confirmation to the client
+      >> SMS to Grace Owusu (07700 900105): Appointment on 2027-01-11 at 10:00 with Dr Imran Khan. Online appointment confirmed. Booking reference WEB-A001.
+  [Step 7] Retrieve medical history
+    [Flow A3] No local history; client consents - importing external records
+    [Flow F1] Attempt 1/3: LHM Legacy Archive not responding
+    [Flow F1] Attempt 2/3: LHM Legacy Archive not responding
+    [Flow F1] Attempt 3/3: LHM Legacy Archive not responding
+    [Flow F2] LHM Legacy Archive unavailable after 3 attempts - continuing with the records held
+    [Flow F3] History marked INCOMPLETE - external records pending
+      - History status: INCOMPLETE_PENDING
+  [Step 8] Analyse medical history
+      - Categories: []  Years: []
+      - No allergies or previous conditions found
+  [Step 9] Print medical history for Dr Imran Khan
+      ---------------- printer: Consulting Room Printer ----------------
+      | ==============================================================================
+      |                       LH MEDICAL - FULL MEDICAL HISTORY
+      | ==============================================================================
+      | Report   : R001                 Generated: 2026-12-16
+      | Patient  : Grace Owusu          Patient no: P003
+      | Born     : 1972-12-30           History status: INCOMPLETE_PENDING
+      | For      : Dr Imran Khan (Consultant)
+      | ------------------------------------------------------------------------------
+      | ALERTS: none recorded
+      | ------------------------------------------------------------------------------
+      | No local history. External records could not be retrieved.
+      | WARNING: incomplete - external records pending.
+      | ==============================================================================
+      | Records: 0   Sources: {}
+      ------------------------------------------------------------
+  [Step 10] Dr Imran Khan reviews the printout. Use case ends (success)
+  ----------------------------------------------------------------------------
+  RESULT     : SUCCESS - Appointment processed and history printed
+  Patient    : Grace Owusu (P003)
+  Course     : TC001 for Grace Owusu (ACTIVE)
+  Appointment: A001 ONLINE 2027-01-11T10:00 CONFIRMED
+  Primary    : Consultant Dr Imran Khan [C001, Consultation]
+  History    : H-P003 (INCOMPLETE_PENDING, 0 records, 0 flags)

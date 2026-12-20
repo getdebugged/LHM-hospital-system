@@ -1,0 +1,131 @@
+[INFO] Scanning for projects...
+[INFO] 
+[INFO] ---------------< uk.ac.uwl.ase:lhm-practice-management >----------------
+[INFO] Building LHM Practice Management System - UC-01 1.0.0
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- jacoco:0.8.16:prepare-agent (default) @ lhm-practice-management ---
+[INFO] argLine set to -javaagent:/root/.m2/repository/org/jacoco/org.jacoco.agent/0.8.16/org.jacoco.agent-0.8.16-runtime.jar=destfile=LHM/target/jacoco.exec
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ lhm-practice-management ---
+[INFO] skip non existing resourceDirectory LHM/src/main/resources
+[INFO] 
+[INFO] --- compiler:3.13.0:compile (default-compile) @ lhm-practice-management ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ lhm-practice-management ---
+[INFO] skip non existing resourceDirectory LHM/src/test/resources
+[INFO] 
+[INFO] --- compiler:3.13.0:testCompile (default-testCompile) @ lhm-practice-management ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- surefire:3.2.5:test (default-test) @ lhm-practice-management ---
+[INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
+[INFO] 
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running lhm.model.PersonAndPatientTest
+[INFO] Running lhm.model.PersonAndPatientTest$Polymorphism
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.089 s -- in lhm.model.PersonAndPatientTest$Polymorphism
+[INFO] Running lhm.model.PersonAndPatientTest$PatientBehaviour
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.039 s -- in lhm.model.PersonAndPatientTest$PatientBehaviour
+[INFO] Running lhm.model.PersonAndPatientTest$ValidPerson
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.104 s -- in lhm.model.PersonAndPatientTest$ValidPerson
+[INFO] Tests run: 0, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.264 s -- in lhm.model.PersonAndPatientTest
+[INFO] Running lhm.model.NotificationTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.005 s -- in lhm.model.NotificationTest
+[INFO] Running lhm.model.TreatmentCourseTest
+[INFO] Running lhm.model.TreatmentCourseTest$Cancel
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.006 s -- in lhm.model.TreatmentCourseTest$Cancel
+[INFO] Running lhm.model.TreatmentCourseTest$AddAdditional
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.014 s -- in lhm.model.TreatmentCourseTest$AddAdditional
+[INFO] Running lhm.model.TreatmentCourseTest$Start
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.014 s -- in lhm.model.TreatmentCourseTest$Start
+[INFO] Running lhm.model.TreatmentCourseTest$SetPrimary
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.008 s -- in lhm.model.TreatmentCourseTest$SetPrimary
+[INFO] Tests run: 0, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.057 s -- in lhm.model.TreatmentCourseTest
+[INFO] Running lhm.model.AppointmentTest
+[INFO] Running lhm.model.AppointmentTest$Reschedule
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.005 s -- in lhm.model.AppointmentTest$Reschedule
+[INFO] Running lhm.model.AppointmentTest$Confirm
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.016 s -- in lhm.model.AppointmentTest$Confirm
+[INFO] Tests run: 0, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.026 s -- in lhm.model.AppointmentTest
+[INFO] Running lhm.model.PractitionerTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.011 s -- in lhm.model.PractitionerTest
+[INFO] Running lhm.model.MedicalHistoryTest
+[INFO] Running lhm.model.MedicalHistoryTest$Grouping
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.011 s -- in lhm.model.MedicalHistoryTest$Grouping
+[INFO] Running lhm.model.MedicalHistoryTest$SetStatus
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.017 s -- in lhm.model.MedicalHistoryTest$SetStatus
+[INFO] Running lhm.model.MedicalHistoryTest$AddFlag
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.007 s -- in lhm.model.MedicalHistoryTest$AddFlag
+[INFO] Running lhm.model.MedicalHistoryTest$AddRecord
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.003 s -- in lhm.model.MedicalHistoryTest$AddRecord
+[INFO] Tests run: 0, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.049 s -- in lhm.model.MedicalHistoryTest
+[INFO] Running lhm.util.IdGeneratorTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.011 s -- in lhm.util.IdGeneratorTest
+[INFO] Running lhm.ocl.InvariantCheckerTest
+[INFO] Running lhm.ocl.InvariantCheckerTest$Violations
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.024 s -- in lhm.ocl.InvariantCheckerTest$Violations
+[INFO] Running lhm.ocl.InvariantCheckerTest$Holds
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.040 s -- in lhm.ocl.InvariantCheckerTest$Holds
+[INFO] Tests run: 0, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.067 s -- in lhm.ocl.InvariantCheckerTest
+[INFO] Running lhm.ocl.OclTest
+[INFO] Tests run: 51, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.153 s -- in lhm.ocl.OclTest
+[INFO] Running lhm.report.BridgeReportTest
+[INFO] Running lhm.report.BridgeReportTest$Implementors
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.040 s -- in lhm.report.BridgeReportTest$Implementors
+[INFO] Running lhm.report.BridgeReportTest$Abstractions
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.012 s -- in lhm.report.BridgeReportTest$Abstractions
+[INFO] Tests run: 0, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.064 s -- in lhm.report.BridgeReportTest
+[INFO] Running lhm.service.MedicalHistoryManagerTest
+[INFO] Running lhm.service.MedicalHistoryManagerTest$Analyse
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.011 s -- in lhm.service.MedicalHistoryManagerTest$Analyse
+[INFO] Running lhm.service.MedicalHistoryManagerTest$Retrieve
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.003 s -- in lhm.service.MedicalHistoryManagerTest$Retrieve
+[INFO] Running lhm.service.MedicalHistoryManagerTest$Import
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.010 s -- in lhm.service.MedicalHistoryManagerTest$Import
+[INFO] Tests run: 0, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.031 s -- in lhm.service.MedicalHistoryManagerTest
+[INFO] Running lhm.service.AppointmentManagerTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.013 s -- in lhm.service.AppointmentManagerTest
+[INFO] Running lhm.service.PatientRegistryTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.008 s -- in lhm.service.PatientRegistryTest
+[INFO] Running lhm.service.PractitionerAllocatorTest
+[INFO] Running lhm.service.PractitionerAllocatorTest$Additional
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.010 s -- in lhm.service.PractitionerAllocatorTest$Additional
+[INFO] Running lhm.service.PractitionerAllocatorTest$AlternativeSlot
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.007 s -- in lhm.service.PractitionerAllocatorTest$AlternativeSlot
+[INFO] Running lhm.service.PractitionerAllocatorTest$Allocate
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.006 s -- in lhm.service.PractitionerAllocatorTest$Allocate
+[INFO] Tests run: 0, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.029 s -- in lhm.service.PractitionerAllocatorTest
+[INFO] Running lhm.system.LHMSystemIntegrationTest
+[INFO] Running lhm.system.LHMSystemIntegrationTest$Builder
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.005 s -- in lhm.system.LHMSystemIntegrationTest$Builder
+[INFO] Running lhm.system.LHMSystemIntegrationTest$Exceptions
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.011 s -- in lhm.system.LHMSystemIntegrationTest$Exceptions
+[INFO] Running lhm.system.LHMSystemIntegrationTest$Flows
+[INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.032 s -- in lhm.system.LHMSystemIntegrationTest$Flows
+[INFO] Tests run: 0, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.053 s -- in lhm.system.LHMSystemIntegrationTest
+[INFO] Running lhm.external.ExternalSourceAdapterTest
+[INFO] Running lhm.external.ExternalSourceAdapterTest$Partner
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.003 s -- in lhm.external.ExternalSourceAdapterTest$Partner
+[INFO] Running lhm.external.ExternalSourceAdapterTest$Legacy
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.005 s -- in lhm.external.ExternalSourceAdapterTest$Legacy
+[INFO] Tests run: 0, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.010 s -- in lhm.external.ExternalSourceAdapterTest
+[INFO] 
+[INFO] Results:
+[INFO] 
+[INFO] Tests run: 197, Failures: 0, Errors: 0, Skipped: 0
+[INFO] 
+[INFO] 
+[INFO] --- jacoco:0.8.16:report (report) @ lhm-practice-management ---
+[INFO] Loading execution data file LHM/target/jacoco.exec
+[INFO] Analyzed bundle 'LHM Practice Management System - UC-01' with 56 classes
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  2.622 s
+[INFO] Finished at: 2026-12-20T13:11:42Z
+[INFO] ------------------------------------------------------------------------
